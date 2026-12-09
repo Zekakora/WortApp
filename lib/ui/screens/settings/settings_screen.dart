@@ -28,9 +28,7 @@ class SettingsScreen extends ConsumerWidget {
     final aiConfig = settings.aiConfig;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(context.tr('设置')),
-      ),
+      appBar: AppBar(title: Text(context.tr('设置'))),
       body: ListView(
         children: [
           // 外观设置
@@ -130,14 +128,17 @@ class SettingsScreen extends ConsumerWidget {
               spacing: 8,
               runSpacing: 8,
               children: AiConfig.presets.entries.map((entry) {
-                final isSelected = aiConfig.baseUrl == entry.value.baseUrl &&
+                final isSelected =
+                    aiConfig.baseUrl == entry.value.baseUrl &&
                     aiConfig.model == entry.value.model;
                 return FilterChip(
                   label: Text(entry.key),
                   selected: isSelected,
                   onSelected: (selected) {
                     if (selected) {
-                      ref.read(settingsProvider.notifier).applyAiPreset(entry.key);
+                      ref
+                          .read(settingsProvider.notifier)
+                          .applyAiPreset(entry.key);
                     }
                   },
                 );
@@ -247,8 +248,8 @@ class SettingsScreen extends ConsumerWidget {
             child: Text(
               context.tr('备份包含所有词书、单词、学习记录与 AI 缓存；恢复将完全覆盖当前全部数据'),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           const Divider(),
@@ -272,8 +273,11 @@ class SettingsScreen extends ConsumerWidget {
                 applicationLegalese: context.tr('德语背单词与语法助手'),
                 children: [
                   const SizedBox(height: 16),
-                  Text(context.tr(
-                      '基于 SM-2 间隔重复算法，结合 AI 变位练习与联网查词。\nhttps://github.com/Zekakora/WortApp\n\n© ZEKAKORA All Right Reserved')),
+                  Text(
+                    context.tr(
+                      '基于 SM-2 间隔重复算法，结合 AI 变位练习与联网查词。\nhttps://github.com/Zekakora/WortApp\n\n© ZEKAKORA All Right Reserved',
+                    ),
+                  ),
                 ],
               );
             },
@@ -296,150 +300,28 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   void _editAiConfig(BuildContext context, WidgetRef ref) {
-    final settings = ref.read(settingsProvider);
-    final aiConfig = settings.aiConfig;
-
-    final apiKeyController = TextEditingController(text: aiConfig.apiKey);
-    final baseUrlController = TextEditingController(text: aiConfig.baseUrl);
-    final modelController = TextEditingController(text: aiConfig.model);
-
-    showDialog(
+    final aiConfig = ref.read(settingsProvider).aiConfig;
+    // 用独立 StatefulWidget 承载弹窗：控制器的创建/释放跟随弹窗生命周期，
+    // 避免"弹窗关闭动画未结束就 dispose 控制器"导致的框架断言
+    showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.tr('AI 配置')),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.tr('支持 OpenAI 兼容格式的 API'),
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: apiKeyController,
-                decoration: InputDecoration(
-                  labelText: context.tr('API Key'),
-                  hintText: context.tr('输入你的 API Key'),
-                  prefixIcon: const Icon(Icons.key),
-                ),
-                obscureText: true,
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: baseUrlController,
-                decoration: InputDecoration(
-                  labelText: context.tr('API 地址'),
-                  hintText: context.tr('例如: https://api.openai.com/v1'),
-                  prefixIcon: const Icon(Icons.link),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: modelController,
-                decoration: InputDecoration(
-                  labelText: context.tr('模型名称'),
-                  hintText: context.tr('例如: gpt-4o-mini'),
-                  prefixIcon: const Icon(Icons.smart_toy),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                context.tr('常用配置:'),
-                style: Theme.of(context)
-                    .textTheme
-                    .titleSmall
-                    ?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              // 用可点击的预设标签替代一整列灰色网址：点一下即填入地址与模型
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: AiConfig.presets.entries.map((entry) {
-                    return ActionChip(
-                      label: Text(entry.key),
-                      onPressed: () {
-                        baseUrlController.text = entry.value.baseUrl;
-                        modelController.text = entry.value.model;
-                      },
-                    );
-                  }).toList(),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(context.tr('取消')),
-          ),
-          FilledButton(
-            onPressed: () {
-              final config = AiConfig(
-                apiKey: apiKeyController.text.trim(),
-                baseUrl: baseUrlController.text.trim(),
-                model: modelController.text.trim(),
-              );
-              ref.read(settingsProvider.notifier).updateAiConfig(config);
-              Navigator.pop(context);
-            },
-            child: Text(context.tr('保存')),
-          ),
-        ],
-      ),
-    ).whenComplete(() {
-      apiKeyController.dispose();
-      baseUrlController.dispose();
-      modelController.dispose();
-    });
+      builder: (_) => _AiConfigDialog(config: aiConfig),
+    );
   }
 
   void _editApiKey(BuildContext context, WidgetRef ref) {
-    final settings = ref.read(settingsProvider);
-    final controller = TextEditingController(text: settings.aiConfig.apiKey);
-
-    showDialog(
+    final aiConfig = ref.read(settingsProvider).aiConfig;
+    showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.tr('修改 API Key')),
-        content: TextField(
-          controller: controller,
-          decoration: InputDecoration(
-            labelText: context.tr('API Key'),
-            hintText: context.tr('输入新的 API Key'),
-          ),
-          obscureText: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(context.tr('取消')),
-          ),
-          FilledButton(
-            onPressed: () {
-              final config = settings.aiConfig.copyWith(
-                apiKey: controller.text.trim(),
-              );
-              ref.read(settingsProvider.notifier).updateAiConfig(config);
-              Navigator.pop(context);
-            },
-            child: Text(context.tr('保存')),
-          ),
-        ],
-      ),
-    ).whenComplete(() => controller.dispose());
+      builder: (_) => _ApiKeyDialog(config: aiConfig),
+    );
   }
 
-  void _editDailyLimit(BuildContext context, WidgetRef ref,
-      {required bool isNew}) {
+  void _editDailyLimit(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool isNew,
+  }) {
     final settings = ref.read(settingsProvider);
     final controller = TextEditingController(
       text: isNew
@@ -454,9 +336,7 @@ class SettingsScreen extends ConsumerWidget {
         content: TextField(
           controller: controller,
           keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            suffixText: context.tr('个'),
-          ),
+          decoration: InputDecoration(suffixText: context.tr('个')),
         ),
         actions: [
           TextButton(
@@ -473,9 +353,7 @@ class SettingsScreen extends ConsumerWidget {
                 return;
               }
               if (isNew) {
-                ref
-                    .read(settingsProvider.notifier)
-                    .updateDailyNewLimit(value);
+                ref.read(settingsProvider.notifier).updateDailyNewLimit(value);
               } else {
                 ref
                     .read(settingsProvider.notifier)
@@ -598,8 +476,9 @@ class SettingsScreen extends ConsumerWidget {
       await showDialog(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text(context.tr(
-              importResult.errors.isEmpty ? '恢复成功' : '恢复完成（有错误）')),
+          title: Text(
+            context.tr(importResult.errors.isEmpty ? '恢复成功' : '恢复完成（有错误）'),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -609,9 +488,7 @@ class SettingsScreen extends ConsumerWidget {
               if (importResult.skipCount > 0)
                 Text(context.trArgs('跳过: {0}', [importResult.skipCount])),
               if (importResult.errors.isNotEmpty) ...[
-                ...importResult.errors
-                    .take(5)
-                    .map((e) => Text('• $e')),
+                ...importResult.errors.take(5).map((e) => Text('• $e')),
               ],
             ],
           ),
@@ -662,9 +539,9 @@ class SettingsScreen extends ConsumerWidget {
 
   void _showSnack(BuildContext context, String message) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
@@ -680,9 +557,9 @@ class _SectionHeader extends StatelessWidget {
       child: Text(
         title,
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.bold,
-            ),
+          color: Theme.of(context).colorScheme.primary,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }
@@ -693,8 +570,7 @@ class _AiConcurrencyTile extends ConsumerStatefulWidget {
   const _AiConcurrencyTile();
 
   @override
-  ConsumerState<_AiConcurrencyTile> createState() =>
-      _AiConcurrencyTileState();
+  ConsumerState<_AiConcurrencyTile> createState() => _AiConcurrencyTileState();
 }
 
 class _AiConcurrencyTileState extends ConsumerState<_AiConcurrencyTile> {
@@ -771,10 +647,7 @@ class _AiConcurrencyTileState extends ConsumerState<_AiConcurrencyTile> {
               keyboardType: TextInputType.number,
               textAlign: TextAlign.center,
               maxLength: 3,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               decoration: const InputDecoration(
                 isDense: true,
                 counterText: '', // 隐藏字数计数
@@ -793,6 +666,181 @@ class _AiConcurrencyTileState extends ConsumerState<_AiConcurrencyTile> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// AI 配置弹窗（自持有控制器，随弹窗销毁一起释放）
+class _AiConfigDialog extends ConsumerStatefulWidget {
+  final AiConfig config;
+
+  const _AiConfigDialog({required this.config});
+
+  @override
+  ConsumerState<_AiConfigDialog> createState() => _AiConfigDialogState();
+}
+
+class _AiConfigDialogState extends ConsumerState<_AiConfigDialog> {
+  late final TextEditingController _apiKey = TextEditingController(
+    text: widget.config.apiKey,
+  );
+  late final TextEditingController _baseUrl = TextEditingController(
+    text: widget.config.baseUrl,
+  );
+  late final TextEditingController _model = TextEditingController(
+    text: widget.config.model,
+  );
+
+  @override
+  void dispose() {
+    _apiKey.dispose();
+    _baseUrl.dispose();
+    _model.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final config = AiConfig(
+      apiKey: _apiKey.text.trim(),
+      baseUrl: _baseUrl.text.trim(),
+      model: _model.text.trim(),
+    );
+    ref.read(settingsProvider.notifier).updateAiConfig(config);
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(context.tr('AI 配置')),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              context.tr('支持 OpenAI 兼容格式的 API'),
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _apiKey,
+              decoration: InputDecoration(
+                labelText: context.tr('API Key'),
+                hintText: context.tr('输入你的 API Key'),
+                prefixIcon: const Icon(Icons.key),
+              ),
+              obscureText: true,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _baseUrl,
+              decoration: InputDecoration(
+                labelText: context.tr('API 地址'),
+                hintText: context.tr('例如: https://api.openai.com/v1'),
+                prefixIcon: const Icon(Icons.link),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _model,
+              decoration: InputDecoration(
+                labelText: context.tr('模型名称'),
+                hintText: context.tr('例如: gpt-4o-mini'),
+                prefixIcon: const Icon(Icons.smart_toy),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              context.tr('常用配置:'),
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: AiConfig.presets.entries.map((entry) {
+                  return ActionChip(
+                    label: Text(entry.key),
+                    onPressed: () {
+                      _baseUrl.text = entry.value.baseUrl;
+                      _model.text = entry.value.model;
+                    },
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.tr('取消')),
+        ),
+        FilledButton(onPressed: _save, child: Text(context.tr('保存'))),
+      ],
+    );
+  }
+}
+
+/// 只改 API Key 的小弹窗（同样自持有控制器）
+class _ApiKeyDialog extends ConsumerStatefulWidget {
+  final AiConfig config;
+
+  const _ApiKeyDialog({required this.config});
+
+  @override
+  ConsumerState<_ApiKeyDialog> createState() => _ApiKeyDialogState();
+}
+
+class _ApiKeyDialogState extends ConsumerState<_ApiKeyDialog> {
+  late final TextEditingController _apiKey = TextEditingController(
+    text: widget.config.apiKey,
+  );
+
+  @override
+  void dispose() {
+    _apiKey.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(context.tr('修改 API Key')),
+      content: TextField(
+        controller: _apiKey,
+        decoration: InputDecoration(
+          labelText: context.tr('API Key'),
+          hintText: context.tr('输入新的 API Key'),
+        ),
+        obscureText: true,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.tr('取消')),
+        ),
+        FilledButton(
+          onPressed: () {
+            ref
+                .read(settingsProvider.notifier)
+                .updateAiConfig(
+                  widget.config.copyWith(apiKey: _apiKey.text.trim()),
+                );
+            Navigator.of(context).pop();
+          },
+          child: Text(context.tr('保存')),
+        ),
+      ],
     );
   }
 }

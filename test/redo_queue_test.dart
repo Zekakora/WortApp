@@ -68,7 +68,8 @@ void main() {
     s = notifier.state;
     expect(s.isRedoPhase, isTrue, reason: '主列表学完进入重考阶段');
     expect(s.currentWord?.id, missedId, reason: '重考队首是被答错的词');
-    expect(s.progressTitle, contains('重考'), reason: '标题提示重考剩余词数');
+    expect(s.progressTitle, isNot(contains('重考')), reason: '不再显示「重考 N 词」');
+    expect(s.progressTitle, '3/3', reason: '补考阶段按本节进度展示');
 
     // 重考答对 → 会话结束
     await notifier.submitFeedback(FeedbackLevel.good);

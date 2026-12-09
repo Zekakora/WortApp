@@ -163,15 +163,19 @@ class StudySession {
   double get accuracy =>
       completedCount == 0 ? 0 : correctCount / completedCount;
 
-  /// 标题进度：正常模式 "x/y"；重考阶段 "重考 N 词"；循环模式 "第N轮 x/y"
+  /// 标题进度：正常模式 "x/y"；补考阶段同样 "N/N"（不再单独显示"重考 N 词"）；
+  /// 循环模式 "第N轮 x/y"
   String get progressTitle {
     if (isLooping) {
       return '第$loopCount轮 ${loopLearned + currentIndex + 1}/$loopTotal';
     }
     if (isRedoPhase) {
-      return '重考 ${redoQueue.length} 词';
+      // 补考阶段对用户来说就是本节进度，避免"重考 X 词"这种额外计数
+      return '${words.length}/${words.length}';
     }
-    return '${currentIndex + 1}/${words.length}';
+    // currentIndex 在会话完成的瞬间会等于 words.length，这里夹住避免出现 N+1/N
+    final shown = (currentIndex + 1).clamp(1, words.length);
+    return '$shown/${words.length}';
   }
 
   StudySession copyWith({
@@ -623,10 +627,13 @@ class StudySessionNotifier extends StateNotifier<StudySession> {
     // - 仅非循环模式生效（循环模式每大轮本就覆盖全部单词，不重复追问）
     // - 答对累计、答错清零；未达到目标次数时把词排到重考队列队尾继续
     // - consecutiveGoal = 1 时行为与原来完全一致（答对一次即通过）
+    // 连续答对次数只在「补考」阶段生效：首次作答选「熟悉 / 简单」就直接过关，
+    // 不会因为目标次数没到而被排回队列（用户明确要求：练习 X 词时不额外增加复习）。
+    // 只有之前答错过的词，补考时要求连续答对 goal 次才算过关。
     final goal = state.consecutiveGoal;
     var sessionStreak = Map<int, int>.of(state.sessionStreak);
     var streakReached = true;
-    if (goal > 1 && !isLooping) {
+    if (goal > 1 && !isLooping && isRedo) {
       if (!isCorrect) {
         sessionStreak[word.id] = 0;
         streakReached = false;
@@ -713,8 +720,8 @@ class StudySessionNotifier extends StateNotifier<StudySession> {
         // 重考超过上限：放弃该词，避免无限循环
         redoRetries.remove(word.id);
       }
-    } else if (goal > 1 && !streakReached) {
-      // 答对了但还没连对够次数：排到队尾继续追问（不计入答错重考上限）
+    } else if (goal > 1 && isRedo && !streakReached) {
+      // 补考答对了但还没连对够次数：排到队尾继续追问（不计入答错重考上限）
       redoQueue.add(word.id);
       redoRetries.remove(word.id);
     } else if (isRedo) {

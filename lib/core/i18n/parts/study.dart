@@ -150,8 +150,8 @@ const Map<String, String> studyEn = <String, String>{
   '助动词: {0}': 'Auxiliary verb: {0}',
   // 连续答对次数 / 混合模式
   '连续答对次数': 'Correct answers in a row',
-  '每个词需连续答对几次才算学会，答错重新计数':
-      'How many times in a row a word must be answered correctly to count as learned (a wrong answer resets it)',
+  '答错的词补考时需连续答对几次才算过关；首次答对（熟悉/简单）直接通过':
+      'Words answered wrong must be answered correctly this many times in a row in the redo pass; a first-time correct answer (good/easy) passes directly',
   '混合模式': 'Mixed mode',
   '每个词随机切换题型，综合练': 'Each word uses a randomly chosen exercise type',
   '本节练习完成': 'Session complete',
@@ -313,8 +313,8 @@ const Map<String, String> studyDe = <String, String>{
   '助动词: {0}': 'Hilfsverb: {0}',
   // Richtige Antworten in Folge / Gemischt
   '连续答对次数': 'Richtige Antworten in Folge',
-  '每个词需连续答对几次才算学会，答错重新计数':
-      'Wie oft ein Wort hintereinander richtig beantwortet werden muss, um als gelernt zu gelten (Fehler setzt zurück)',
+  '答错的词补考时需连续答对几次才算过关；首次答对（熟悉/简单）直接通过':
+      'Falsch beantwortete Wörter müssen im Nachtest so oft hintereinander richtig beantwortet werden; beim ersten Versuch genügt einmal richtig (gut/leicht)',
   '混合模式': 'Gemischter Modus',
   '每个词随机切换题型，综合练': 'Für jedes Wort wird zufällig eine Aufgabenart gewählt',
   '本节练习完成': 'Einheit abgeschlossen',

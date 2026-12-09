@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../providers/database_provider.dart';
@@ -514,7 +514,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          context.tr('每个词需连续答对几次才算学会，答错重新计数'),
+                          context.tr('答错的词补考时需连续答对几次才算过关；首次答对（熟悉/简单）直接通过'),
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
                                 color: Theme.of(
